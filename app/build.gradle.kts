@@ -16,6 +16,13 @@ android {
         versionName = "1.0"
     }
 
+    // Keep the sideloadable debug-signed APK non-debuggable.
+    buildTypes {
+        getByName("debug") {
+            isDebuggable = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
