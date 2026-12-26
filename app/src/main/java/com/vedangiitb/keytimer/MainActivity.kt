@@ -118,7 +118,6 @@ private fun KeyTimerScreen(
     var hours by remember { mutableIntStateOf(0) }
     var minutes by remember { mutableIntStateOf(5) }
     var seconds by remember { mutableIntStateOf(0) }
-    var started by remember { mutableStateOf(false) }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -149,21 +148,18 @@ without looking.", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
                     val total = hours * 3600L + minutes * 60L + seconds
                     if (total > 0) {
                         onStart(total)
-                        started = true
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                enabled = !started && (hours + minutes + seconds > 0)
+                enabled = (hours + minutes + seconds > 0)
             ) {
                 Text("START TIMER", fontWeight = FontWeight.Bold)
             }
-            if (started) {
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = { onStop(); started = false },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("CANCEL TIMER") }
-            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onStop,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("CANCEL TIMER") }
             Spacer(Modifier.height(30.dp))
             HorizontalDivider()
             Spacer(Modifier.height(20.dp))
