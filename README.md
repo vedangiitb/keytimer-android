@@ -19,7 +19,7 @@ Every push builds a debug APK. Open the repository's **Actions** tab, select the
 2. Open this repository as a project and let Android Studio sync the Gradle files.
 3. Connect the phone with USB debugging enabled, then press **Run**; or use **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
 
-The project uses Gradle 8.9. If your Android Studio asks for a Gradle distribution, select Gradle 8.9.
+The project uses Gradle 8.14.9. If your Android Studio asks for a Gradle distribution, select Gradle 8.14.9.
 
 ## First-run Android settings
 - Allow notifications.
