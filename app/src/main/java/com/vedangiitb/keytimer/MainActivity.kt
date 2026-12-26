@@ -127,8 +127,7 @@ private fun KeyTimerScreen(
         ) {
             Text("KEYTIMER", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
-            Text("A timer you can control
-without looking.", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
+            Text("A timer you can control\\nwithout looking.", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(36.dp))
             Text("SET DURATION", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(14.dp))
