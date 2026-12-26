@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -35,23 +35,24 @@ jobs:
       - name: Generate Gradle wrapper
         run: gradle --no-daemon wrapper --gradle-version 8.9 --distribution-type bin
 
-      - name: Commit Gradle wrapper
-        run: |
-          if [ -n "$(git status --porcelain -- gradlew gradlew.bat gradle/wrapper)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add gradlew gradlew.bat gradle/wrapper/
-            git commit -m "Add Gradle wrapper"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
           name: keytimer-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Gradle wrapper files
+        uses: actions/upload-artifact@v6
+        with:
+          name: keytimer-gradle-wrapper
+          path: |
+            gradlew
+            gradlew.bat
+            gradle/wrapper/
           if-no-files-found: error
           retention-days: 14
