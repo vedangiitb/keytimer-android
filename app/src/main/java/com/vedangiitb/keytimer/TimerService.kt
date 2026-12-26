@@ -37,16 +37,12 @@ class TimerService : Service() {
         when (intent?.action) {
             ACTION_START -> {
                 durationSeconds = intent.getLongExtra(EXTRA_DURATION, 0L)
-                if (durationSeconds > 0L) startNewCountdown(durationSeconds)
-                else stopTimer()
+                if (durationSeconds > 0L) startNewCountdown(durationSeconds) else stopTimer()
             }
             ACTION_STOP -> stopTimer()
             ACTION_RESTART -> {
                 if (durationSeconds <= 0L) durationSeconds = prefs.getLong(KEY_DURATION, 0L)
-                if (durationSeconds > 0L) {
-                    stopAlarmSound()
-                    startNewCountdown(durationSeconds)
-                }
+                if (durationSeconds > 0L) startNewCountdown(durationSeconds)
             }
             ACTION_FIRE -> ringAlarm()
             null -> restorePreviousState()
@@ -58,6 +54,8 @@ class TimerService : Service() {
         stopAlarmSound()
         countdownJob?.cancel()
         isRinging = false
+        getSystemService(NotificationManager::class.java).cancel(ALARM_NOTIFICATION_ID)
+
         durationSeconds = seconds
         val endAt = SystemClock.elapsedRealtime() + seconds * 1000L
         prefs.edit()
@@ -140,8 +138,13 @@ class TimerService : Service() {
         cancelExpiry()
         isRinging = true
         prefs.edit().putBoolean(KEY_RINGING, true).apply()
-        startAsForeground(notification("TIME'S UP — Volume Down: stop • Volume Up: restart"))
-        showAlarmScreenFromNotification()
+
+        startAsForeground(notification("Alarm is active"))
+        getSystemService(NotificationManager::class.java).notify(
+            ALARM_NOTIFICATION_ID,
+            notification("TIME'S UP — Volume Down: stop • Volume Up: restart", isAlarm = true)
+        )
+
         tone = ToneGenerator(AudioManager.STREAM_ALARM, 100)
         alarmJob = scope.launch {
             while (isActive) {
@@ -149,12 +152,6 @@ class TimerService : Service() {
                 delay(1000L)
             }
         }
-    }
-
-    private fun showAlarmScreenFromNotification() {
-        // Full-screen notification is the supported way to surface an alarm UI from the background.
-        // Android may show a heads-up notification instead if full-screen access is disabled.
-        notification("TIME'S UP — Volume Down: stop • Volume Up: restart")
     }
 
     private fun stopAlarmSound() {
@@ -170,6 +167,7 @@ class TimerService : Service() {
         cancelExpiry()
         isRinging = false
         prefs.edit().clear().apply()
+        getSystemService(NotificationManager::class.java).cancel(ALARM_NOTIFICATION_ID)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -181,19 +179,27 @@ class TimerService : Service() {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
     }
 
-    private fun notification(message: String): Notification {
-        val openAlarm = PendingIntent.getActivity(
+    private fun notification(message: String, isAlarm: Boolean = false): Notification {
+        val contentIntent = if (isAlarm) {
+            Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        } else {
+            Intent(this, MainActivity::class.java)
+        }
+        val openActivity = PendingIntent.getActivity(
             this,
-            ALARM_REQUEST_CODE + 1,
-            Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            if (isAlarm) ALARM_REQUEST_CODE + 1 else ALARM_REQUEST_CODE + 2,
+            contentIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("KeyTimer")
+            .setContentTitle(if (isAlarm) "KeyTimer — Time's up" else "KeyTimer")
             .setContentText(message)
-            .setContentIntent(openAlarm)
-            .setFullScreenIntent(openAlarm, true)
+            .setContentIntent(openActivity)
+            .apply {
+                if (isAlarm) setFullScreenIntent(openActivity, true)
+            }
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
@@ -207,7 +213,6 @@ class TimerService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Timer and alarm",
@@ -217,7 +222,7 @@ class TimerService : Service() {
             setSound(null, null)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
-        manager.createNotificationChannel(channel)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     private fun format(seconds: Long): String =
@@ -245,6 +250,7 @@ class TimerService : Service() {
         private const val KEY_RINGING = "is_ringing"
         private const val CHANNEL_ID = "keytimer_channel"
         private const val NOTIFICATION_ID = 1101
+        private const val ALARM_NOTIFICATION_ID = 1103
         private const val ALARM_REQUEST_CODE = 1102
     }
 }
